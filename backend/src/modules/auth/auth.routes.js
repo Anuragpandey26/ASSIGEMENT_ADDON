@@ -1,13 +1,12 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { createUploadMiddleware } = require('../../config/storage');
+const { uploadSingleImage } = require('../../shared/middlewares/upload.middleware');
 const validate = require('../../shared/middlewares/validate.middleware');
 const { requireOrgAuth } = require('../../shared/middlewares/auth.middleware');
 const { registerSchema, loginSchema } = require('./auth.schemas');
 const authController = require('./auth.controller');
 
 const router = express.Router();
-const uploadLogo = createUploadMiddleware({ allowDocuments: false, maxSizeMb: 5 });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -26,7 +25,7 @@ const authLimiter = rateLimit({
 router.post(
   '/register',
   authLimiter,
-  uploadLogo.single('logo'),
+  uploadSingleImage('logo'),
   validate({ body: registerSchema }),
   authController.register
 );

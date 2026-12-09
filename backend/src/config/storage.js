@@ -1,25 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const multer = require('multer');
 const cloudinary = require('cloudinary').v2;
 const env = require('./env');
 const { BadRequestError } = require('../shared/errors/AppError');
 const logger = require('../shared/utils/logger');
 
 const LOCAL_UPLOAD_DIR = path.resolve(__dirname, '../../uploads');
-
-const ALLOWED_IMAGE_MIMES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-]);
-
-const ALLOWED_DOC_MIMES = new Set([
-  ...ALLOWED_IMAGE_MIMES,
-  'application/pdf',
-]);
 
 function hasCloudinaryConfig() {
   return Boolean(
@@ -39,24 +26,7 @@ if (hasCloudinaryConfig()) {
 }
 
 /**
- * Multer memory storage middleware so Strategy decides local disk vs Cloudinary persistence.
- */
-function createUploadMiddleware({ allowDocuments = false, maxSizeMb = 5 } = {}) {
-  const allowed = allowDocuments ? ALLOWED_DOC_MIMES : ALLOWED_IMAGE_MIMES;
-  return multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: maxSizeMb * 1024 * 1024 },
-    fileFilter(_req, file, cb) {
-      if (!allowed.has(file.mimetype)) {
-        return cb(new BadRequestError(`Unsupported file type: ${file.mimetype}`));
-      }
-      return cb(null, true);
-    },
-  });
-}
-
-/**
- * Persists an uploaded Multer file using Cloudinary (if configured) or local disk fallback.
+ * Persists an uploaded file buffer using Cloudinary (if configured) or local disk fallback.
  */
 async function saveUploadedFile(file, folder = 'general') {
   if (!file || !file.buffer) {
@@ -96,6 +66,5 @@ async function saveUploadedFile(file, folder = 'general') {
 
 module.exports = {
   LOCAL_UPLOAD_DIR,
-  createUploadMiddleware,
   saveUploadedFile,
 };

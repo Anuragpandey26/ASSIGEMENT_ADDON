@@ -1,6 +1,6 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { createUploadMiddleware } = require('../../config/storage');
+const { uploadRegistrationFiles } = require('../../shared/middlewares/upload.middleware');
 const validate = require('../../shared/middlewares/validate.middleware');
 const {
   slugParamSchema,
@@ -12,7 +12,6 @@ const {
 const publicEventsController = require('./publicEvents.controller');
 
 const router = express.Router();
-const uploadAttachments = createUploadMiddleware({ allowDocuments: true, maxSizeMb: 5 });
 
 const publicActionLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -38,7 +37,7 @@ router.post(
   '/events/:slug/register',
   publicActionLimiter,
   validate({ params: slugParamSchema }),
-  uploadAttachments.any(),
+  uploadRegistrationFiles,
   publicEventsController.register
 );
 
