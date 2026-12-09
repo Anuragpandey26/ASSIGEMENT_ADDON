@@ -13,15 +13,8 @@ import {
 } from 'lucide-react';
 import { getEventById, updateEventStatus } from '../../api/events.api';
 import { useToast } from '../../context/ToastContext';
+import { STATUS_BADGE } from '../../utils/eventConstants';
 import { Badge, Button, Card, Spinner } from '../../components/ui';
-
-const STATUS_BADGE = {
-  draft: 'neutral',
-  published: 'success',
-  closed: 'warning',
-  cancelled: 'danger',
-  taken_down: 'danger',
-};
 
 const TABS = [
   { to: '', label: 'Overview', icon: FileText, end: true },

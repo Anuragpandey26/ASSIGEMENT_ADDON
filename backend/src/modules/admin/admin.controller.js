@@ -1,22 +1,12 @@
-const env = require('../../config/env');
 const asyncHandler = require('../../shared/utils/asyncHandler');
+const { setAuthCookie, clearAuthCookie } = require('../../shared/utils/jwtCookie');
 const adminService = require('./admin.service');
 
 const ADMIN_COOKIE = 'admin_token';
 
-function getCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: '/',
-  };
-}
-
 const login = asyncHandler(async (req, res) => {
   const { admin, token } = await adminService.loginAdmin(req.body);
-  res.cookie(ADMIN_COOKIE, token, getCookieOptions());
+  setAuthCookie(res, ADMIN_COOKIE, token);
   res.json({
     success: true,
     data: { admin },
@@ -24,12 +14,7 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const logout = asyncHandler(async (_req, res) => {
-  res.clearCookie(ADMIN_COOKIE, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
-    path: '/',
-  });
+  clearAuthCookie(res, ADMIN_COOKIE);
   res.json({
     success: true,
     data: { message: 'Admin logged out' },

@@ -2,8 +2,8 @@ const cron = require('node-cron');
 const env = require('./config/env');
 const { checkConnection, closePrisma } = require('./config/prisma');
 const { startQueue, stopQueue } = require('./config/queue');
-const { registerEmailWorker } = require('./modules/public-events/emailWorker');
-const ticketsRepository = require('./modules/tickets/tickets.repository');
+const { registerEmailWorker, registerEmailDomainListeners } = require('./modules/public-events');
+const { autoCloseExpiredEvents } = require('./modules/tickets');
 const logger = require('./shared/utils/logger');
 const createApp = require('./app');
 
@@ -11,6 +11,8 @@ async function bootstrap() {
   try {
     await checkConnection();
     logger.info('PostgreSQL (Supabase) connection verified');
+
+    registerEmailDomainListeners();
 
     try {
       const boss = await startQueue();
@@ -24,7 +26,7 @@ async function bootstrap() {
     const app = createApp();
     const cronTask = cron.schedule('* * * * *', async () => {
       try {
-        const closed = await ticketsRepository.autoCloseExpiredEvents();
+        const closed = await autoCloseExpiredEvents();
         if (closed.length > 0) {
           logger.info('Auto-closed expired registration events', {
             count: closed.length,

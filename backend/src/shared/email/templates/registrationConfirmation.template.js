@@ -1,4 +1,5 @@
-const { escapeHtml, renderBaseEmailLayout } = require('./base.layout');
+const { escapeHtml } = require('../../utils/html');
+const { renderBaseEmailLayout } = require('./base.layout');
 
 /**
  * Pure template builder returning { subject, html, text } for participant registration confirmation.

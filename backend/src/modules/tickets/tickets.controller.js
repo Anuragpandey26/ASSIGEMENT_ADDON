@@ -2,7 +2,7 @@ const asyncHandler = require('../../shared/utils/asyncHandler');
 const ticketsService = require('./tickets.service');
 
 const getTickets = asyncHandler(async (req, res) => {
-  const data = await ticketsService.getTicketConfiguration(req.params.eventId, req.org.id);
+  const data = await ticketsService.getTicketConfiguration(req.ownedEvent);
   res.json({
     success: true,
     data,
@@ -11,7 +11,7 @@ const getTickets = asyncHandler(async (req, res) => {
 
 const updateSettings = asyncHandler(async (req, res) => {
   const settings = await ticketsService.updateCapacitySettings(
-    req.params.eventId,
+    req.ownedEvent,
     req.org.id,
     req.body
   );
@@ -22,11 +22,7 @@ const updateSettings = asyncHandler(async (req, res) => {
 });
 
 const createCategory = asyncHandler(async (req, res) => {
-  const category = await ticketsService.createTicketCategory(
-    req.params.eventId,
-    req.org.id,
-    req.body
-  );
+  const category = await ticketsService.createTicketCategory(req.ownedEvent.id, req.body);
   res.status(201).json({
     success: true,
     data: { category },
@@ -35,9 +31,8 @@ const createCategory = asyncHandler(async (req, res) => {
 
 const updateCategory = asyncHandler(async (req, res) => {
   const category = await ticketsService.updateTicketCategory(
-    req.params.eventId,
+    req.ownedEvent.id,
     req.params.ticketId,
-    req.org.id,
     req.body
   );
   res.json({
@@ -47,11 +42,7 @@ const updateCategory = asyncHandler(async (req, res) => {
 });
 
 const deleteCategory = asyncHandler(async (req, res) => {
-  await ticketsService.deleteTicketCategory(
-    req.params.eventId,
-    req.params.ticketId,
-    req.org.id
-  );
+  await ticketsService.deleteTicketCategory(req.ownedEvent.id, req.params.ticketId);
   res.json({
     success: true,
     data: { message: 'Ticket category deleted' },

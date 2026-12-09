@@ -1,4 +1,5 @@
 const { ensureQueueWithDlq, enqueueJob, getQueue } = require('../../config/queue');
+const { DOMAIN_EVENTS, onDomainEvent } = require('../../shared/events/domainEventBus');
 const emailService = require('../../shared/email/email.service');
 const logger = require('../../shared/utils/logger');
 const publicEventsRepository = require('./publicEvents.repository');
@@ -170,6 +171,10 @@ async function registerEmailWorker(boss) {
   });
 }
 
+function registerEmailDomainListeners() {
+  onDomainEvent(DOMAIN_EVENTS.REGISTRATION_CONFIRMED, enqueueConfirmationEmail);
+}
+
 module.exports = {
   REGISTRATION_EMAIL_QUEUE,
   REGISTRATION_EMAIL_DLQ,
@@ -177,4 +182,5 @@ module.exports = {
   sendConfirmationEmailDirect,
   processEmailJob,
   registerEmailWorker,
+  registerEmailDomainListeners,
 };

@@ -10,26 +10,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import { deleteEvent, listEvents } from '../../api/events.api';
-import { EVENT_CATEGORIES } from './EventFormShared';
+import {
+  EVENT_CATEGORIES,
+  EVENT_MODES,
+  EVENT_STATUS_OPTIONS,
+  STATUS_BADGE,
+} from '../../utils/eventConstants';
 import { useToast } from '../../context/ToastContext';
 import { Badge, Button, Card, EmptyState, Spinner } from '../../components/ui';
 
-const STATUS_BADGE = {
-  draft: 'neutral',
-  published: 'success',
-  closed: 'warning',
-  cancelled: 'danger',
-  taken_down: 'danger',
-};
-
-const STATUS_TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'published', label: 'Published' },
-  { key: 'draft', label: 'Draft' },
-  { key: 'closed', label: 'Closed' },
-  { key: 'cancelled', label: 'Cancelled' },
-  { key: 'taken_down', label: 'Taken Down' },
-];
+const STATUS_TABS = [{ key: 'all', label: 'All' }, ...EVENT_STATUS_OPTIONS];
 
 export default function EventsListPage() {
   const { showToast } = useToast();
@@ -147,9 +137,11 @@ export default function EventsListPage() {
               className="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white font-medium text-slate-700"
             >
               <option value="all">All Modes</option>
-              <option value="offline">Offline</option>
-              <option value="online">Online</option>
-              <option value="hybrid">Hybrid</option>
+              {EVENT_MODES.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
             </select>
 
             <div className="relative w-full sm:w-56">

@@ -1,34 +1,20 @@
-const jwt = require('jsonwebtoken');
 const env = require('../../config/env');
 const { getPrisma } = require('../../config/prisma');
 const { UnauthorizedError, ForbiddenError } = require('../errors/AppError');
 const asyncHandler = require('../utils/asyncHandler');
+const { extractRequestToken, verifyTypedJwt } = require('../utils/jwtCookie');
 
 /**
  * Extracts and verifies the organization JWT from httpOnly cookie or Bearer header,
  * and enforces active organization status via Prisma.
  */
 const requireOrgAuth = asyncHandler(async (req, _res, next) => {
-  let token = req.cookies && req.cookies.org_token;
-
-  if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-    token = req.headers.authorization.slice(7).trim();
-  }
-
+  const token = extractRequestToken(req, 'org_token');
   if (!token) {
     throw new UnauthorizedError('Organization authentication required');
   }
 
-  let payload;
-  try {
-    payload = jwt.verify(token, env.ORG_JWT_SECRET);
-  } catch {
-    throw new UnauthorizedError('Invalid or expired session');
-  }
-
-  if (!payload || payload.type !== 'org' || !payload.sub) {
-    throw new UnauthorizedError('Invalid authentication token');
-  }
+  const payload = verifyTypedJwt(token, env.ORG_JWT_SECRET, 'org');
 
   const org = await getPrisma().organization.findUnique({
     where: { id: payload.sub },

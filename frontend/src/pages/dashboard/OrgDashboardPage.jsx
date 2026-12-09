@@ -12,22 +12,8 @@ import {
 } from 'lucide-react';
 import { fetchDashboardSummary } from '../../api/dashboard.api';
 import { useAuth } from '../../context/AuthContext';
+import { STATUS_BADGE, formatEventDate } from '../../utils/eventConstants';
 import { Badge, Button, Card, EmptyState, Spinner } from '../../components/ui';
-
-const STATUS_BADGE = {
-  draft: 'neutral',
-  published: 'success',
-  closed: 'warning',
-  cancelled: 'danger',
-  taken_down: 'danger',
-};
-
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
 
 export default function OrgDashboardPage() {
   const { organization } = useAuth();
@@ -193,7 +179,7 @@ export default function OrgDashboardPage() {
                         <Badge variant={STATUS_BADGE[ev.status] || 'neutral'}>{ev.status}</Badge>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <span>{formatDate(ev.event_date)}</span>
+                        <span>{formatEventDate(ev.event_date)}</span>
                         <span className="inline-flex items-center gap-1">
                           {ev.mode === 'online' ? (
                             <>

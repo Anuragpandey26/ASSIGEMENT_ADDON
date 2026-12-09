@@ -1,5 +1,6 @@
 const express = require('express');
 const { requireOrgAuth } = require('../../shared/middlewares/auth.middleware');
+const { requireEventOwnership } = require('../../shared/middlewares/eventOwnership.middleware');
 const validate = require('../../shared/middlewares/validate.middleware');
 const {
   eventIdParamSchema,
@@ -12,21 +13,17 @@ const ticketsController = require('./tickets.controller');
 
 const router = express.Router({ mergeParams: true });
 
-router.use(requireOrgAuth);
+router.use(requireOrgAuth, validate({ params: eventIdParamSchema }), requireEventOwnership);
 
-router.get('/', validate({ params: eventIdParamSchema }), ticketsController.getTickets);
+router.get('/', ticketsController.getTickets);
 
 router.put(
   '/settings',
-  validate({ params: eventIdParamSchema, body: updateTicketSettingsSchema }),
+  validate({ body: updateTicketSettingsSchema }),
   ticketsController.updateSettings
 );
 
-router.post(
-  '/',
-  validate({ params: eventIdParamSchema, body: createTicketSchema }),
-  ticketsController.createCategory
-);
+router.post('/', validate({ body: createTicketSchema }), ticketsController.createCategory);
 
 router.patch(
   '/:ticketId',

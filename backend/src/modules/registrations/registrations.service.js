@@ -1,31 +1,19 @@
 const { NotFoundError } = require('../../shared/errors/AppError');
 const { toCsv } = require('../../shared/utils/csv');
-const eventsRepository = require('../events/events.repository');
-const formBuilderRepository = require('../form-builder/formBuilder.repository');
-const ticketsRepository = require('../tickets/tickets.repository');
-const { computeAvailability } = require('../tickets/tickets.service');
+const { getFieldsForEvent } = require('../form-builder');
+const { getTicketsForEvent, computeAvailability } = require('../tickets');
 const registrationsRepository = require('./registrations.repository');
 
-async function ensureEventOwned(eventId, organizationId) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-  return event;
-}
-
-async function getEventRegistrationStats(eventId, organizationId) {
-  const event = await ensureEventOwned(eventId, organizationId);
-
+async function getEventRegistrationStats(ownedEvent) {
   const [categories, overTime] = await Promise.all([
-    ticketsRepository.findTicketsByEventId(eventId),
-    registrationsRepository.getDailyRegistrationsTimeSeries(eventId),
+    getTicketsForEvent(ownedEvent.id),
+    registrationsRepository.getDailyRegistrationsTimeSeries(ownedEvent.id),
   ]);
 
-  const availability = computeAvailability(event, categories);
+  const availability = computeAvailability(ownedEvent, categories);
   const totalCapacity =
-    event.max_capacity !== null && event.max_capacity !== undefined
-      ? Number(event.max_capacity)
+    ownedEvent.max_capacity !== null && ownedEvent.max_capacity !== undefined
+      ? Number(ownedEvent.max_capacity)
       : categories.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
 
   const remainingSeats = Math.max(0, totalCapacity - availability.totalRegistered);
@@ -42,12 +30,10 @@ async function getEventRegistrationStats(eventId, organizationId) {
   };
 }
 
-async function listEventParticipants(eventId, organizationId, filters) {
-  await ensureEventOwned(eventId, organizationId);
-
+async function listEventParticipants(eventId, filters) {
   const [paginated, ticketCategories] = await Promise.all([
     registrationsRepository.findRegistrationsPaginated(eventId, filters),
-    ticketsRepository.findTicketsByEventId(eventId),
+    getTicketsForEvent(eventId),
   ]);
 
   return {
@@ -58,12 +44,10 @@ async function listEventParticipants(eventId, organizationId, filters) {
   };
 }
 
-async function getParticipantDetails(eventId, regId, organizationId) {
-  await ensureEventOwned(eventId, organizationId);
-
+async function getParticipantDetails(eventId, regId) {
   const [registration, formFields] = await Promise.all([
     registrationsRepository.findRegistrationDetail(regId, eventId),
-    formBuilderRepository.findFieldsByEventId(eventId),
+    getFieldsForEvent(eventId),
   ]);
 
   if (!registration) {
@@ -76,12 +60,10 @@ async function getParticipantDetails(eventId, regId, organizationId) {
   };
 }
 
-async function exportEventParticipantsCsv(eventId, organizationId, filters) {
-  const event = await ensureEventOwned(eventId, organizationId);
-
+async function exportEventParticipantsCsv(ownedEvent, filters) {
   const [rows, formFields] = await Promise.all([
-    registrationsRepository.findAllRegistrationsForExport(eventId, filters),
-    formBuilderRepository.findFieldsByEventId(eventId),
+    registrationsRepository.findAllRegistrationsForExport(ownedEvent.id, filters),
+    getFieldsForEvent(ownedEvent.id),
   ]);
 
   const customFieldKeys = formFields.map((f) => f.field_key);
@@ -113,7 +95,7 @@ async function exportEventParticipantsCsv(eventId, organizationId, filters) {
   });
 
   return {
-    filename: `participants-${event.slug}.csv`,
+    filename: `participants-${ownedEvent.slug}.csv`,
     csv: toCsv(headers, csvRows),
   };
 }

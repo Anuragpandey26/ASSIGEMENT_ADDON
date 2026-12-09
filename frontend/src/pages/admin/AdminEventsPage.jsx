@@ -2,15 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, Search, ShieldAlert } from 'lucide-react';
 import { fetchAdminEvents, moderateAdminEvent } from '../../api/admin.api';
 import { useToast } from '../../context/ToastContext';
+import { EVENT_CATEGORIES, EVENT_MODES, EVENT_STATUS_OPTIONS, STATUS_BADGE } from '../../utils/eventConstants';
 import { Badge, Button, Card, EmptyState, Modal, Spinner } from '../../components/ui';
-
-const STATUS_BADGE = {
-  draft: 'neutral',
-  published: 'success',
-  closed: 'warning',
-  cancelled: 'danger',
-  taken_down: 'danger',
-};
 
 export default function AdminEventsPage() {
   const { showToast } = useToast();
@@ -95,11 +88,11 @@ export default function AdminEventsPage() {
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
           >
             <option value="all">All Statuses</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-            <option value="closed">Closed</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="taken_down">Taken Down</option>
+            {EVENT_STATUS_OPTIONS.map((opt) => (
+              <option key={opt.key} value={opt.key}>
+                {opt.label}
+              </option>
+            ))}
           </select>
           <select
             value={categoryFilter}
@@ -107,13 +100,11 @@ export default function AdminEventsPage() {
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
           >
             <option value="all">All Categories</option>
-            <option value="Conference">Conference</option>
-            <option value="Workshop">Workshop</option>
-            <option value="Hackathon">Hackathon</option>
-            <option value="Seminar">Seminar</option>
-            <option value="Meetup">Meetup</option>
-            <option value="Webinar">Webinar</option>
-            <option value="Cultural">Cultural</option>
+            {EVENT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
           </select>
           <select
             value={modeFilter}
@@ -121,9 +112,11 @@ export default function AdminEventsPage() {
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
           >
             <option value="all">All Modes</option>
-            <option value="offline">Offline</option>
-            <option value="online">Online</option>
-            <option value="hybrid">Hybrid</option>
+            {EVENT_MODES.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
           </select>
           <div className="relative">
             <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

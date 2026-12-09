@@ -12,14 +12,10 @@ const {
   generateRegistrationCode,
 } = require('../../shared/utils/qr');
 const { buildTicketPassHtml } = require('../../shared/tickets/ticketPass.template');
-const formBuilderRepository = require('../form-builder/formBuilder.repository');
-const { buildDynamicRegistrationSchema } = require('../form-builder/formBuilder.factory');
-const ticketsRepository = require('../tickets/tickets.repository');
-const { computeAvailability } = require('../tickets/tickets.service');
+const { DOMAIN_EVENTS, emitDomainEvent } = require('../../shared/events/domainEventBus');
+const { getFieldsForEvent, buildDynamicRegistrationSchema } = require('../form-builder');
+const { getTicketsForEvent, computeAvailability } = require('../tickets');
 const publicEventsRepository = require('./publicEvents.repository');
-const {
-  enqueueConfirmationEmail,
-} = require('./emailWorker');
 
 async function getPublicEventDetails(slug) {
   const row = await publicEventsRepository.findPublicEventBySlug(slug);
@@ -28,8 +24,8 @@ async function getPublicEventDetails(slug) {
   }
 
   const [fields, categories] = await Promise.all([
-    formBuilderRepository.findFieldsByEventId(row.id),
-    ticketsRepository.findTicketsByEventId(row.id),
+    getFieldsForEvent(row.id),
+    getTicketsForEvent(row.id),
   ]);
 
   const availability = computeAvailability(row, categories);
@@ -241,7 +237,7 @@ async function registerParticipant(slug, body, files = []) {
     confirmationUrl,
   };
 
-  await enqueueConfirmationEmail(emailPayload);
+  emitDomainEvent(DOMAIN_EVENTS.REGISTRATION_CONFIRMED, emailPayload);
 
   return {
     registration: {

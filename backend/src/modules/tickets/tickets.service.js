@@ -1,5 +1,4 @@
 const { BadRequestError, ConflictError, NotFoundError } = require('../../shared/errors/AppError');
-const eventsRepository = require('../events/events.repository');
 const ticketsRepository = require('./tickets.repository');
 
 /**
@@ -43,20 +42,15 @@ function computeAvailability(event, categories, now = new Date()) {
   };
 }
 
-async function getTicketConfiguration(eventId, organizationId) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
-  const categories = await ticketsRepository.findTicketsByEventId(eventId);
-  const availability = computeAvailability(event, categories);
+async function getTicketConfiguration(ownedEvent) {
+  const categories = await ticketsRepository.findTicketsByEventId(ownedEvent.id);
+  const availability = computeAvailability(ownedEvent, categories);
 
   return {
     settings: {
-      max_capacity: event.max_capacity,
-      registration_start_at: event.registration_start_at,
-      registration_end_at: event.registration_end_at,
+      max_capacity: ownedEvent.max_capacity,
+      registration_start_at: ownedEvent.registration_start_at,
+      registration_end_at: ownedEvent.registration_end_at,
       total_registered: availability.totalRegistered,
       event_remaining: availability.eventRemaining,
       window_status: availability.windowStatus,
@@ -65,13 +59,8 @@ async function getTicketConfiguration(eventId, organizationId) {
   };
 }
 
-async function updateCapacitySettings(eventId, organizationId, settings) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
-  const categories = await ticketsRepository.findTicketsByEventId(eventId);
+async function updateCapacitySettings(ownedEvent, organizationId, settings) {
+  const categories = await ticketsRepository.findTicketsByEventId(ownedEvent.id);
   const totalRegistered = categories.reduce((sum, c) => sum + Number(c.registered_count || 0), 0);
 
   if (settings.max_capacity !== null && settings.max_capacity < totalRegistered) {
@@ -80,31 +69,21 @@ async function updateCapacitySettings(eventId, organizationId, settings) {
     );
   }
 
-  return ticketsRepository.updateEventCapacitySettings(eventId, organizationId, settings);
+  return ticketsRepository.updateEventCapacitySettings(ownedEvent.id, organizationId, settings);
 }
 
-async function createTicketCategory(eventId, organizationId, payload) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
+async function createTicketCategory(eventId, payload) {
   try {
     return await ticketsRepository.createTicket(eventId, payload);
   } catch (err) {
-    if (err && err.code === '23505') {
+    if (err && (err.code === '23505' || err.code === 'P2002')) {
       throw new ConflictError(`A ticket category named "${payload.name}" already exists for this event`);
     }
     throw err;
   }
 }
 
-async function updateTicketCategory(eventId, ticketId, organizationId, payload) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
+async function updateTicketCategory(eventId, ticketId, payload) {
   const existing = await ticketsRepository.findTicketByIdAndEvent(ticketId, eventId);
   if (!existing) {
     throw new NotFoundError('Ticket category not found');
@@ -119,19 +98,14 @@ async function updateTicketCategory(eventId, ticketId, organizationId, payload) 
   try {
     return await ticketsRepository.updateTicket(ticketId, eventId, payload);
   } catch (err) {
-    if (err && err.code === '23505') {
+    if (err && (err.code === '23505' || err.code === 'P2002')) {
       throw new ConflictError(`A ticket category named "${payload.name}" already exists for this event`);
     }
     throw err;
   }
 }
 
-async function deleteTicketCategory(eventId, ticketId, organizationId) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
+async function deleteTicketCategory(eventId, ticketId) {
   const existing = await ticketsRepository.findTicketByIdAndEvent(ticketId, eventId);
   if (!existing) {
     throw new NotFoundError('Ticket category not found');

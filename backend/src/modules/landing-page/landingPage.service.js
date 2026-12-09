@@ -1,6 +1,5 @@
 const { saveUploadedFile } = require('../../config/storage');
 const { NotFoundError } = require('../../shared/errors/AppError');
-const eventsRepository = require('../events/events.repository');
 const landingPageRepository = require('./landingPage.repository');
 
 const TEMPLATES_METADATA = [
@@ -39,15 +38,15 @@ const TEMPLATES_METADATA = [
   },
 ];
 
-async function getLandingPageConfig(eventId, organizationId) {
-  const row = await landingPageRepository.getLandingPageWithEvent(eventId, organizationId);
+async function getLandingPageConfig(ownedEvent, organizationId) {
+  const row = await landingPageRepository.getLandingPageWithEvent(ownedEvent.id, organizationId);
   if (!row) {
     throw new NotFoundError('Event not found');
   }
 
   return {
     landingPage: {
-      event_id: eventId,
+      event_id: ownedEvent.id,
       template_key: row.template_key || 'modern-classic',
       hero_heading: row.hero_heading || row.event_title,
       hero_subheading: row.hero_subheading || '',
@@ -61,31 +60,19 @@ async function getLandingPageConfig(eventId, organizationId) {
   };
 }
 
-async function saveLandingPageConfig(eventId, organizationId, payload) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
+async function saveLandingPageConfig(eventId, payload) {
   const normalizedSections = payload.sections.map((section, idx) => ({
     ...section,
     order: idx,
   }));
 
-  const saved = await landingPageRepository.upsertLandingPage(eventId, {
+  return landingPageRepository.upsertLandingPage(eventId, {
     ...payload,
     sections: normalizedSections,
   });
-
-  return saved;
 }
 
-async function uploadBuilderAsset(eventId, organizationId, file) {
-  const event = await eventsRepository.findByIdAndOrg(eventId, organizationId);
-  if (!event) {
-    throw new NotFoundError('Event not found');
-  }
-
+async function uploadBuilderAsset(file) {
   return saveUploadedFile(file, 'landing-pages');
 }
 

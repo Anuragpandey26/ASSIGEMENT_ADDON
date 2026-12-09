@@ -1,5 +1,6 @@
 const express = require('express');
 const { requireOrgAuth } = require('../../shared/middlewares/auth.middleware');
+const { requireEventOwnership } = require('../../shared/middlewares/eventOwnership.middleware');
 const validate = require('../../shared/middlewares/validate.middleware');
 const {
   eventIdParamSchema,
@@ -10,19 +11,19 @@ const registrationsController = require('./registrations.controller');
 
 const router = express.Router({ mergeParams: true });
 
-router.use(requireOrgAuth);
+router.use(requireOrgAuth, validate({ params: eventIdParamSchema }), requireEventOwnership);
 
-router.get('/stats', validate({ params: eventIdParamSchema }), registrationsController.getStats);
+router.get('/stats', registrationsController.getStats);
 
 router.get(
   '/export',
-  validate({ params: eventIdParamSchema, query: listRegistrationsQuerySchema }),
+  validate({ query: listRegistrationsQuerySchema }),
   registrationsController.exportCsv
 );
 
 router.get(
   '/',
-  validate({ params: eventIdParamSchema, query: listRegistrationsQuerySchema }),
+  validate({ query: listRegistrationsQuerySchema }),
   registrationsController.listParticipants
 );
 

@@ -8,15 +8,16 @@ const { LOCAL_UPLOAD_DIR } = require('./config/storage');
 const logger = require('./shared/utils/logger');
 const asyncHandler = require('./shared/utils/asyncHandler');
 const { notFoundHandler, errorHandler } = require('./shared/errors/errorHandler');
-const authRoutes = require('./modules/auth/auth.routes');
-const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
-const eventsRoutes = require('./modules/events/events.routes');
-const landingPageRoutes = require('./modules/landing-page/landingPage.routes');
-const formBuilderRoutes = require('./modules/form-builder/formBuilder.routes');
-const ticketsRoutes = require('./modules/tickets/tickets.routes');
-const publicEventsRoutes = require('./modules/public-events/publicEvents.routes');
-const registrationsRoutes = require('./modules/registrations/registrations.routes');
-const adminRoutes = require('./modules/admin/admin.routes');
+
+const authModule = require('./modules/auth');
+const dashboardModule = require('./modules/dashboard');
+const eventsModule = require('./modules/events');
+const landingPageModule = require('./modules/landing-page');
+const formBuilderModule = require('./modules/form-builder');
+const ticketsModule = require('./modules/tickets');
+const publicEventsModule = require('./modules/public-events');
+const registrationsModule = require('./modules/registrations');
+const adminModule = require('./modules/admin');
 
 function createApp() {
   const app = express();
@@ -75,15 +76,15 @@ function createApp() {
     })
   );
 
-  apiRouter.use('/auth', authRoutes);
-  apiRouter.use('/dashboard', dashboardRoutes);
-  apiRouter.use('/events', eventsRoutes);
-  apiRouter.use('/events/:eventId/landing-page', landingPageRoutes);
-  apiRouter.use('/events/:eventId/form-fields', formBuilderRoutes);
-  apiRouter.use('/events/:eventId/tickets', ticketsRoutes);
-  apiRouter.use('/events/:eventId/registrations', registrationsRoutes);
-  apiRouter.use('/admin', adminRoutes);
-  apiRouter.use('/public', publicEventsRoutes);
+  apiRouter.use('/auth', authModule.router);
+  apiRouter.use('/dashboard', dashboardModule.router);
+  apiRouter.use('/events', eventsModule.router);
+  apiRouter.use('/events/:eventId/landing-page', landingPageModule.router);
+  apiRouter.use('/events/:eventId/form-fields', formBuilderModule.router);
+  apiRouter.use('/events/:eventId/tickets', ticketsModule.router);
+  apiRouter.use('/events/:eventId/registrations', registrationsModule.router);
+  apiRouter.use('/public', publicEventsModule.router);
+  apiRouter.use('/admin', adminModule.router);
 
   app.use('/api/v1', apiRouter);
 

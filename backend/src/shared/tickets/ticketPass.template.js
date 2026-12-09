@@ -1,4 +1,4 @@
-const { escapeHtml } = require('../email/templates/base.layout');
+const { escapeHtml } = require('../utils/html');
 
 /**
  * Pure dynamic HTML/CSS printable & Save-to-PDF ticket template (zero PDF libraries).

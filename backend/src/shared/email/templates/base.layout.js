@@ -1,15 +1,4 @@
-const HTML_ESCAPE_MAP = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-function escapeHtml(value) {
-  if (value === null || value === undefined) return '';
-  return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
-}
+const { escapeHtml } = require('../../utils/html');
 
 function renderBaseEmailLayout({ title, bodyHtml, footerNote = 'Powered by EventCraft' }) {
   return `<!doctype html>
@@ -31,6 +20,5 @@ function renderBaseEmailLayout({ title, bodyHtml, footerNote = 'Powered by Event
 }
 
 module.exports = {
-  escapeHtml,
   renderBaseEmailLayout,
 };

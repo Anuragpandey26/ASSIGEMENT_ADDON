@@ -1,17 +1,8 @@
 import { Upload } from 'lucide-react';
 import { Input } from '../../components/ui';
+import { EVENT_CATEGORIES } from '../../utils/eventConstants';
 
-export const EVENT_CATEGORIES = [
-  'Conference',
-  'Workshop',
-  'Hackathon',
-  'Seminar',
-  'Meetup',
-  'Webinar',
-  'Cultural',
-  'Sports',
-  'Other',
-];
+export { EVENT_CATEGORIES };
 
 export function buildEventFormData(values, files = {}) {
   const formData = new FormData();
