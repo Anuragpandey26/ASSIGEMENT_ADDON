@@ -41,18 +41,44 @@ async function bootstrap() {
       });
     });
 
-    async function shutdown(signal) {
+    let isShuttingDown = false;
+
+    async function shutdown(signal, exitCode = 0) {
+      if (isShuttingDown) return;
+      isShuttingDown = true;
+
       logger.info(`Received ${signal}; shutting down gracefully`);
       cronTask.stop();
+
+      const forceExitTimer = setTimeout(() => {
+        logger.error('Graceful shutdown timed out; forcing exit');
+        process.exit(1);
+      }, 15000);
+      forceExitTimer.unref();
+
+      if (typeof server.closeIdleConnections === 'function') {
+        server.closeIdleConnections();
+      }
+
       server.close(async () => {
         await stopQueue().catch(() => {});
         await closePrisma().catch(() => {});
-        process.exit(0);
+        clearTimeout(forceExitTimer);
+        process.exit(exitCode);
       });
     }
 
-    process.on('SIGINT', () => shutdown('SIGINT'));
-    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT', 0));
+    process.on('SIGTERM', () => shutdown('SIGTERM', 0));
+    process.on('unhandledRejection', (reason) => {
+      logger.error('Unhandled promise rejection', {
+        error: reason instanceof Error ? reason.message : String(reason),
+      });
+    });
+    process.on('uncaughtException', (err) => {
+      logger.error('Uncaught exception', { error: err.message, stack: err.stack });
+      shutdown('uncaughtException', 1);
+    });
   } catch (err) {
     logger.error('Failed to start server', { error: err.message });
     process.exit(1);

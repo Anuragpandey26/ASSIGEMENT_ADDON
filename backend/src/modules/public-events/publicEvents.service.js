@@ -1,6 +1,5 @@
 const env = require('../../config/env');
 const { withTransaction } = require('../../config/prisma');
-const { getQueue } = require('../../config/queue');
 const { saveUploadedFile } = require('../../config/storage');
 const {
   BadRequestError,
@@ -19,8 +18,7 @@ const ticketsRepository = require('../tickets/tickets.repository');
 const { computeAvailability } = require('../tickets/tickets.service');
 const publicEventsRepository = require('./publicEvents.repository');
 const {
-  REGISTRATION_EMAIL_QUEUE,
-  sendConfirmationEmailForRegistration,
+  enqueueConfirmationEmail,
 } = require('./emailWorker');
 
 async function getPublicEventDetails(slug) {
@@ -243,14 +241,7 @@ async function registerParticipant(slug, body, files = []) {
     confirmationUrl,
   };
 
-  const boss = getQueue();
-  if (boss) {
-    await boss.send(REGISTRATION_EMAIL_QUEUE, emailPayload).catch(() => {
-      sendConfirmationEmailForRegistration(emailPayload);
-    });
-  } else if (env.NODE_ENV !== 'test') {
-    sendConfirmationEmailForRegistration(emailPayload);
-  }
+  await enqueueConfirmationEmail(emailPayload);
 
   return {
     registration: {

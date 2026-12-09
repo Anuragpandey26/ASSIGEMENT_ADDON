@@ -24,7 +24,12 @@ class ResendEmailAdapter extends EmailProvider {
     });
 
     if (response && response.error) {
-      throw new Error(response.error.message || 'Resend email delivery failed');
+      const err = new Error(response.error.message || 'Resend email delivery failed');
+      const statusCode = response.error.statusCode;
+      err.statusCode = statusCode;
+      // 4xx validation/auth errors (except 429 rate-limit) are permanent and should not retry
+      err.isPermanent = Boolean(statusCode && statusCode >= 400 && statusCode < 500 && statusCode !== 429);
+      throw err;
     }
 
     return {
